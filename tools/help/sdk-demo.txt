@@ -1,0 +1,5 @@
+private key: publisher.key (keep it secret)
+public key:  publisher.pub -> +DgiD9UW+7a8Cu3k6rL9JGDt14LgctLvzBMqEZFE120=
+created network.example.ping/manifest.json; edit it, build plugin.wasm, then `multimate-plugin sign network.example.ping`
+signed network.example.ping 0.1.0 sha256=93a44bbb96c75121...
+OK: network.example.ping 0.1.0 signed by trusted key

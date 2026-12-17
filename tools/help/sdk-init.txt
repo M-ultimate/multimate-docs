@@ -1,0 +1,8 @@
+usage: multimate-plugin init [-h] [--dir DIR] plugin_id
+
+positional arguments:
+  plugin_id
+
+options:
+  -h, --help  show this help message and exit
+  --dir DIR

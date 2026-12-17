@@ -3,7 +3,8 @@
 
     python3 tools/readme_kit.py ../        # parent folder holding the 14 sibling checkouts
 
-Writes <repo>/README.md and <repo>/.github/assets/banner.svg. Edit REPOS below, never the
+Writes <repo>/README.md and <repo>/.github/assets/banner.svg in the kali.org/tools page layout.
+Help outputs come from tools/help/*.txt (captured from the real binaries). Edit REPOS below, never the
 generated files by hand.
 """
 from __future__ import annotations
@@ -19,308 +20,212 @@ ORG = "M-ultimate"
 LOGO = pyfiglet.figlet_format("M-ULTIMATE", font="ansi_shadow", width=200).rstrip("\n").split("\n")
 
 # ----------------------------------------------------------------------------- content
+# Layout of every README follows the kali.org/tools tool pages:
+#   description · links · "Packages & Binaries" index · per package: installed size,
+#   how to install, dependencies · per binary: `root@kali:~# <tool> -h` with its REAL output
+#   (captured in tools/help/) · usage example.
+HELP = Path(__file__).resolve().parent / "help"
+GH = f"https://github.com/{ORG}"
+
+
+def H(name: str) -> str:
+    return (HELP / f"{name}.txt").read_text(encoding="utf-8").rstrip("\n")
+
+
+def B(name, desc, helps, example=None):
+    return dict(name=name, desc=desc, helps=helps, example=example)
+
+
+def P(name, desc, size, install, deps, binaries=(), kind="tool"):
+    return dict(name=name, desc=desc, size=size, install=install, deps=deps, binaries=list(binaries), kind=kind)
+
+
 REPOS: dict[str, dict] = {
     "multimate-contracts": dict(
-        module="CONTRACTS", public=True, lang=("Protobuf", "OpenAPI_3.1", "WIT", "C_ABI"), licence="Apache--2.0",
-        status="v0.1-dev", tagline="Single source of truth for every interface",
-        prompt="make check",
-        output=["[+] openapi: ok", "[+] plugin manifest schema: ok", "[+] errors: 24 codes, capabilities: 36: ok",
-                "[+] C header: ok", "[+] multimate-proto (Rust) built"],
-        about="Every wire format of M-Ultimate Eye of God lives here. The other repositories generate their "
-              "types from these files and never define a protocol themselves.",
-        features=[
-            ("gRPC", "Enrollment, agent and collector services in `proto/multimate/*/v1`"),
-            ("REST", "OpenAPI 3.1 spec of the public API used by the console and the CLI"),
-            ("Plugins", "Manifest JSON Schema, WASM interface (WIT) and native C ABI"),
-            ("Errors", "Stable `MU-<DOMAIN>-<NNN>` codes mapped to HTTP and gRPC"),
-            ("Editions", "Declarative capabilities with their minimum edition"),
-            ("Bindings", "Rust crate `multimate-proto` and Go module `gen/go`"),
+        module="CONTRACTS", public=True, lang=("Protobuf", "OpenAPI", "WIT", "C"), licence="Apache-2.0",
+        status="v0.1-dev", tagline="Single source of truth for every interface", prompt="make check",
+        about="multimate-contracts holds every wire format of M-Ultimate Eye of God: gRPC services, the REST "
+              "API, the plugin manifest, the WASM and C plugin interfaces, error codes and edition capabilities. "
+              "All other repositories generate their types from here and never define a protocol themselves.",
+        packages=[
+            P("multimate-contracts", "Protobuf, OpenAPI 3.1, JSON Schema, WIT, C ABI, error codes, capabilities.",
+              "504 KB", ["git clone https://github.com/M-ultimate/multimate-contracts"],
+              ["python3", "python3-yaml", "python3-jsonschema", "openapi-spec-validator (pip)", "gcc",
+               "protobuf-compiler + protoc-gen-go + protoc-gen-go-grpc (only for `make gen-go`)"],
+              [B("check_contracts", "Validates OpenAPI, the manifest schema, error codes, capabilities and the C header.",
+                 [("make check", "contracts")])], kind="source"),
+            P("multimate-proto", "Rust types and gRPC stubs generated at build time from `proto/`.", "library",
+              ['cargo add multimate-proto --git https://github.com/M-ultimate/multimate-contracts'],
+              ["rustc (stable)", "protoc (vendored by the build)"], kind="library"),
+            P("multimate-contracts/gen/go", "Go types and gRPC stubs, regenerated and committed by CI.", "library",
+              ["go get github.com/M-ultimate/multimate-contracts/gen/go@main"],
+              ["golang >= 1.22", "google.golang.org/grpc", "google.golang.org/protobuf"], kind="library"),
         ],
-        install=["git clone https://github.com/M-ultimate/multimate-contracts",
-                 "cd multimate-contracts && make check"],
-        usage=[("Validate every contract", "make check"),
-               ("Regenerate the Go stubs", "make gen-go"),
-               ("Use from Rust", 'multimate-proto = { git = "https://github.com/M-ultimate/multimate-contracts" }'),
-               ("Use from Go", "go get github.com/M-ultimate/multimate-contracts/gen/go")],
-        tree=["proto/multimate/{common,enrollment,agent,collector,events}/v1", "openapi/multimate.v1.yaml",
-              "schemas/plugin-manifest.v1.json", "wit/multimate-plugin.wit", "include/multimate_plugin.h",
-              "errors/codes.yaml", "capabilities/capabilities.yaml", "rust/   gen/go/   tools/"],
-        notes="SemVer. Additive change → minor. Breaking change → new package version (`multimate.agent.v2`) "
-              "and major release; `buf breaking` blocks it on every pull request.",
     ),
     "multimate-core": dict(
-        module="CORE", public=True, lang=("Rust",), licence="AGPL--3.0_|_Apache--2.0", status="v0.1-dev",
-        tagline="Control plane: PKI, mTLS, RBAC, hash-chained audit",
-        prompt="multimate-server serve",
-        output=["[*] loaded internal CA  fp=8e58b831…0d4228", "[+] REST API listening      127.0.0.1:8080",
-                "[+] gRPC enrollment (TLS)   0.0.0.0:8444", "[+] gRPC agents (mTLS)      0.0.0.0:8445",
-                "[+] audit chain valid: 8 entries"],
-        about="The server every agent and collector talks to. It issues short-lived certificates, checks every "
-              "request against RBAC, and writes every state change to an append-only, hash-chained audit log.",
-        features=[
-            ("PKI", "Internal CA; certificate CN forced to the server-assigned id; 30-day certs"),
-            ("Enrollment", "One-time tokens (hash stored), CA pinning, refusals audited"),
-            ("mTLS", "Identity from the client certificate only; revoked serials refused on the next call"),
-            ("RBAC", "7 roles, `domain.verb` permissions, argon2id passwords, 8 h sessions"),
-            ("Audit", "`hash = SHA-256(prev ‖ entry)`; UPDATE/DELETE blocked by trigger; `verify-audit`"),
-            ("Storage", "PostgreSQL 16, TimescaleDB hypertables when available"),
+        module="CORE", public=True, lang=("Rust",), licence="AGPL-3.0 | Apache-2.0", status="v0.1-dev",
+        tagline="Control plane: PKI, mTLS, RBAC, hash-chained audit", prompt="multimate-server serve",
+        about="multimate-server is the control plane of M-Ultimate Eye of God. It issues short-lived client "
+              "certificates from an internal CA, enrolls agents with one-time tokens, authenticates them by mutual "
+              "TLS, checks every REST call against RBAC and writes every state change to an append-only, "
+              "hash-chained audit log stored in PostgreSQL.",
+        packages=[
+            P("multimate-server", "Control plane: REST API, gRPC enrollment (TLS) and agent services (mTLS).",
+              "7.83 MB", ["cargo install --locked --git https://github.com/M-ultimate/multimate-core multimate-server"],
+              ["libc6", "libgcc-s1", "postgresql-16 (server, may be remote)", "timescaledb (optional)"],
+              [B("multimate-server", "M-Ultimate Control Plane",
+                 [("multimate-server -h", "server"), ("multimate-server serve -h", "server-serve"),
+                  ("multimate-server bootstrap-owner -h", "server-bootstrap-owner"),
+                  ("multimate-server verify-audit -h", "server-verify-audit")],
+                 example="server-example")]),
+            P("multimate-pki", "Internal CA: CN forced to the server-assigned id, 30-day client certificates.", "library",
+              ['cargo add multimate-pki --git https://github.com/M-ultimate/multimate-core'], ["rustc (stable)"], kind="library"),
+            P("multimate-audit", "Audit hash chain: `hash = SHA-256(prev_hash ‖ canonical entry)` and its verification.",
+              "library", ['cargo add multimate-audit --git https://github.com/M-ultimate/multimate-core'],
+              ["rustc (stable)"], kind="library"),
         ],
-        install=["git clone https://github.com/M-ultimate/multimate-core && cd multimate-core",
-                 "cargo build --release -p multimate-server"],
-        usage=[("Create the first owner", "MULTIMATE_BOOTSTRAP_PASSWORD=… multimate-server bootstrap-owner --username admin"),
-               ("Run the server", "MULTIMATE_DATABASE_URL=postgres://… multimate-server serve"),
-               ("Verify the audit chain", "multimate-server verify-audit"),
-               ("Build the image", "docker build -t multimate-server .")],
-        tree=["server/            multimate-server (AGPL-3.0)", "server/migrations/ PostgreSQL schema",
-              "crates/multimate-pki     internal CA (Apache-2.0)", "crates/multimate-audit   hash chain (Apache-2.0)"],
-        notes="Depends on multimate-contracts only. Never depends on a private repository.",
     ),
     "multimate-agent": dict(
-        module="AGENT", public=True, lang=("Rust",), licence="Apache--2.0", status="v0.1-dev",
-        tagline="Zero-shell Linux agent over mutual TLS",
-        prompt="multimate-agent run",
-        output=["[*] agent starting  id=01a282a6-4428…", "[+] mTLS session established  localhost:8445",
-                "[+] heartbeat ok (next in 30s)", "[+] inventory sent: 3 interfaces", "[+] metrics pushed: 5 series"],
-        about="Enrolls once with a one-time token, then reports heartbeat, inventory and metrics. It reads "
-              "`/proc`, `/sys` and `/etc` only and never runs a shell.",
-        features=[
-            ("Enrollment", "Key generated on the machine (0600), CA fingerprint checked before first contact"),
-            ("Telemetry", "CPU, memory, load, uptime, interfaces, machine-id, OS facts"),
-            ("Renewal", "Certificate renewed automatically before expiry"),
-            ("Revocation", "Stops cleanly when the server revokes its certificate"),
-            ("Hardening", "systemd unit with DynamicUser, ProtectSystem=strict, no capabilities"),
-            ("Actions", "Only predefined, server-signed actions (milestone M3); never free-form commands"),
+        module="AGENT", public=True, lang=("Rust",), licence="Apache-2.0", status="v0.1-dev",
+        tagline="Zero-shell Linux agent over mutual TLS", prompt="multimate-agent run",
+        about="multimate-agent enrolls a Linux host once with a one-time token, then reports heartbeat, "
+              "inventory, interfaces and metrics to multimate-server over mutual TLS. It reads `/proc`, `/sys` "
+              "and `/etc` only, never runs a shell, generates its private key on the machine and refuses a CA "
+              "whose SHA-256 does not match the fingerprint given with the token.",
+        packages=[
+            P("multimate-agent", "Linux host agent: enrollment, heartbeat, inventory, metrics, certificate renewal.",
+              "4.90 MB", ["cargo install --locked --git https://github.com/M-ultimate/multimate-agent",
+                          "sudo cp packaging/systemd/multimate-agent.service /etc/systemd/system/"],
+              ["libc6", "libgcc-s1", "systemd (for the hardened unit)"],
+              [B("multimate-agent", "M-Ultimate agent",
+                 [("multimate-agent -h", "agent"), ("multimate-agent enroll -h", "agent-enroll"),
+                  ("multimate-agent run -h", "agent-run"), ("multimate-agent facts -h", "agent-facts")],
+                 example="agent-example")]),
         ],
-        install=["git clone https://github.com/M-ultimate/multimate-agent && cd multimate-agent",
-                 "cargo build --release && sudo install target/release/multimate-agent /usr/local/bin/"],
-        usage=[("Enroll", "MULTIMATE_ENROLL_TOKEN=… multimate-agent enroll --server <host> --ca-file ca.pem --ca-fingerprint <sha256>"),
-               ("Run", "multimate-agent run"),
-               ("Install as a service", "sudo cp packaging/systemd/multimate-agent.service /etc/systemd/system/ && sudo systemctl enable --now multimate-agent"),
-               ("Inspect what would be sent", "multimate-agent facts")],
-        tree=["src/main.rs     enroll / run / facts", "src/facts.rs    /proc, /sys, /etc", "src/metrics.rs  samplers",
-              "src/store.rs    key and certificate storage", "packaging/systemd/"],
-        notes="Linux x86_64 and arm64. Windows lands in v0.2.",
     ),
     "multimate-collector": dict(
-        module="COLLECTOR", public=True, lang=("Go",), licence="Apache--2.0", status="v0.1-dev",
-        tagline="Agentless SNMPv3, Syslog and LLDP collection",
-        prompt="multimate-collector run -config collector.json",
-        output=["[*] targets from server: 20 declared devices", "[+] Switch-07  SNMPv3 authPriv  48 ifaces  3 LLDP neighbours",
-                "[+] fw01       SNMPv3 authPriv  12 ifaces", "[+] syslog :5514  1 024 msg/s accepted",
-                "[-] 10.0.9.4   not declared: datagram dropped"],
-        about="Polls network equipment that an administrator declared, receives its syslog, and reports to the "
-              "core over mutual TLS.",
-        features=[
-            ("SNMPv3", "authPriv only (SHA-256 + AES); v1/v2c communities deliberately unsupported"),
-            ("IF-MIB", "Interfaces, MAC, speed, admin and oper status"),
-            ("LLDP", "Neighbours feed the topology graph"),
-            ("Syslog", "RFC 3164 + 5424 parser; datagrams from undeclared peers dropped"),
-            ("Scope", "Polls only targets returned by the server, never a free network scan"),
-            ("Secrets", "Credentials read from environment variables named in the config"),
+        module="COLLECTOR", public=True, lang=("Go",), licence="Apache-2.0", status="v0.1-dev",
+        tagline="Agentless SNMPv3, Syslog and LLDP collection", prompt="multimate-collector run",
+        about="multimate-collector polls the network equipment an administrator declared (SNMPv3 authPriv only, "
+              "IF-MIB, LLDP neighbours), receives its syslog (RFC 3164 and 5424) and reports to multimate-server "
+              "over mutual TLS. It never scans a network on its own: only targets returned by the server are polled.",
+        packages=[
+            P("multimate-collector", "Agentless collector for routers, switches, firewalls and access points.",
+              "built by CI (not measured)",
+              ["git clone https://github.com/M-ultimate/multimate-contracts",
+               "git clone https://github.com/M-ultimate/multimate-collector && cd multimate-collector && make build"],
+              ["libc6", "golang >= 1.22 (build)", "github.com/gosnmp/gosnmp", "google.golang.org/grpc"],
+              [B("multimate-collector", "M-Ultimate Eye of God agentless collector",
+                 [("multimate-collector -h", "collector")])]),
         ],
-        install=["git clone https://github.com/M-ultimate/multimate-contracts",
-                 "git clone https://github.com/M-ultimate/multimate-collector && cd multimate-collector",
-                 "make build"],
-        usage=[("Enroll", "MULTIMATE_ENROLL_TOKEN=… multimate-collector enroll -config /etc/multimate/collector.json"),
-               ("Run", "multimate-collector run -config /etc/multimate/collector.json")],
-        tree=["cmd/multimate-collector   main", "internal/snmp             SNMPv3 poller", "internal/syslog           RFC 3164/5424 receiver"],
-        notes="The server side of `CollectorService` lands in milestone M2.",
     ),
     "multimate-console": dict(
-        module="CONSOLE", public=True, lang=("TypeScript", "React"), licence="AGPL--3.0", status="planned_M4",
-        tagline="Web command center",
-        prompt="npm run dev",
-        output=["[*] milestone M4: not started", "[ ] console-core      inventory, agents, audit, users",
-                "[ ] console-topology  2D graph from /v1/topology", "[ ] console-security  alerts, incidents, revocations",
-                "[ ] console-3d        v0.4"],
-        about="The web interface of M-Ultimate Eye of God, built only on the public REST API so it stays fully "
-              "usable without an Enterprise subscription.",
-        features=[
-            ("API", "Client generated from multimate-contracts OpenAPI"),
-            ("Modules", "core, topology, security, 3D: each loadable on its own"),
-            ("Security", "No secret ever stored in the browser"),
-            ("Topology", "2D first, 3D in v0.4"),
+        module="CONSOLE", public=True, lang=("TypeScript", "React"), licence="AGPL-3.0", status="planned M4",
+        tagline="Web command center", prompt="npm run dev",
+        about="multimate-console will be the web interface of M-Ultimate Eye of God, built only on the public REST "
+              "API (client generated from multimate-contracts OpenAPI) so that it stays fully usable without an "
+              "Enterprise subscription. Milestone M4: not started.",
+        packages=[
+            P("multimate-console", "Web console: inventory, agents, audit, 2D topology, alerts and incidents.",
+              "not built yet", ["git clone https://github.com/M-ultimate/multimate-console"],
+              ["nodejs >= 20 (planned)", "multimate-server REST API"], kind="planned"),
         ],
-        install=["git clone https://github.com/M-ultimate/multimate-console"],
-        usage=[("Status", "Milestone M4. Follow multimate-docs/status.md")],
-        tree=["(empty until milestone M4)"],
-        notes="Planned stack: TypeScript, React, Vite.",
     ),
     "multimate-cli": dict(
-        module="CLI", public=True, lang=("Go",), licence="Apache--2.0", status="v0.1-dev",
-        tagline="Command line for operators",
-        prompt="multimate agent list",
-        output=["ID                                    KIND   STATUS   VERSION    LAST HEARTBEAT",
-                "01a282a6-4428-7030-8a9c-1d4a630e9681  agent  online   0.1.0-dev  4s ago",
-                "01a280af-33e4-75ea-a8b0-bf44b55dd9d0  agent  revoked  0.1.0-dev  2026-12-16 21:08"],
-        about="`multimate`, written in Go with the standard library only, talks to the core through the public REST API.",
-        features=[
-            ("Sessions", "Bearer token stored 0600 in your config directory"),
-            ("Inventory", "`asset list`, `asset inspect`, `topology`"),
-            ("Agents", "`agent list`, `agent revoke --reason` (audited)"),
-            ("Enrollment", "`enroll-token create` writes the CA file and prints the agent command"),
-            ("Audit", "`audit search`, `audit verify`"),
-            ("Editions", "Unavailable modules fail with `MU-CAP-001`"),
+        module="CLI", public=True, lang=("Go",), licence="Apache-2.0", status="v0.1-dev",
+        tagline="Command line for operators", prompt="multimate agent list",
+        about="multimate is the command line of M-Ultimate Eye of God. Written in Go with the standard library "
+              "only, it talks to multimate-server through the public REST API: sessions, inventory, agents, "
+              "enrollment tokens, topology and the audit log. Modules that are not installed fail with MU-CAP-001.",
+        packages=[
+            P("multimate", "Operator command line for the M-Ultimate REST API.", "6.01 MB",
+              ["go install github.com/M-ultimate/multimate-cli/cmd/multimate@latest"], ["libc6"],
+              [B("multimate", "M-Ultimate Eye of God command line",
+                 [("multimate -h", "cli"), ("multimate asset list -h", "cli-asset")])]),
         ],
-        install=["go install github.com/M-ultimate/multimate-cli/cmd/multimate@latest"],
-        usage=[("Log in", "multimate login --server http://127.0.0.1:8080 --user admin"),
-               ("List assets", "multimate asset list --kind server"),
-               ("Issue an enrollment token", "multimate enroll-token create --component agent"),
-               ("Revoke an agent", 'multimate agent revoke <id> --reason "stolen laptop"'),
-               ("Verify the audit chain", "multimate audit verify")],
-        tree=["cmd/multimate     entry point", "internal/api      REST client"],
-        notes="No third-party dependency: easy to audit and to cross-compile.",
     ),
     "multimate-plugin-sdk": dict(
-        module="PLUGIN-SDK", public=True, lang=("Python", "Rust_(M3)", "TypeScript_(M4)"), licence="Apache--2.0",
-        status="v0.1-dev", tagline="Build, sign and verify plugins",
-        prompt="multimate-plugin sign network.example.ping --key publisher.key",
-        output=["[+] manifest valid", "[+] entrypoint sha256=4f1c…9a2e", "[+] signed network.example.ping 0.1.0",
-                "[+] OK: signed by trusted key"],
-        about="Everything a third party needs to build a plugin without access to any private code.",
-        features=[
-            ("Scaffold", "`init` creates a valid manifest and a WASM placeholder"),
-            ("Validate", "Manifest checked against the contracts JSON Schema"),
-            ("Digest", "SHA-256 of the entrypoint, path escape refused"),
-            ("Sign", "Ed25519 over the canonical manifest"),
-            ("Verify", "Against a trusted key only: re-signing with another key fails"),
+        module="PLUGIN-SDK", public=True, lang=("Python",), licence="Apache-2.0", status="v0.1-dev",
+        tagline="Build, sign and verify plugins", prompt="multimate-plugin sign network.example.ping --key publisher.key",
+        about="multimate-plugin-sdk gives third parties everything needed to build a plugin without access to any "
+              "private code: scaffold a manifest, validate it against the contracts schema, compute the "
+              "entrypoint digest, sign with Ed25519 and verify against a trusted publisher key. Rust (WASM) and "
+              "TypeScript bindings follow in milestones M3 and M4.",
+        packages=[
+            P("multimate-plugin", "Plugin author tooling: init, validate, sign, verify.", "60 KB",
+              ["git clone https://github.com/M-ultimate/multimate-plugin-sdk",
+               'cd multimate-plugin-sdk/python && pip install .'],
+              ["python3 (>= 3.10)", "python3-jsonschema", "python3-cryptography"],
+              [B("multimate-plugin", "M-Ultimate plugin SDK",
+                 [("multimate-plugin -h", "sdk"), ("multimate-plugin keygen -h", "sdk-keygen"),
+                  ("multimate-plugin init -h", "sdk-init"), ("multimate-plugin validate -h", "sdk-validate"),
+                  ("multimate-plugin sign -h", "sdk-sign"), ("multimate-plugin verify -h", "sdk-verify")],
+                 example="sdk-demo")]),
         ],
-        install=["git clone https://github.com/M-ultimate/multimate-plugin-sdk && cd multimate-plugin-sdk/python",
-                 'pip install -e ".[test]"'],
-        usage=[("Create a publisher key", "multimate-plugin keygen --out publisher"),
-               ("Scaffold a plugin", "multimate-plugin init network.example.ping"),
-               ("Sign", "multimate-plugin sign network.example.ping --key publisher.key"),
-               ("Verify", "multimate-plugin verify network.example.ping --pub publisher.pub")],
-        tree=["python/       multimate-plugin CLI and library", "rust/         WASM bindings (M3)", "typescript/   console extensions (M4)"],
-        notes="The vendored manifest schema is compared with multimate-contracts on every CI run.",
     ),
     "multimate-plugins-community": dict(
-        module="PLUGINS", public=True, lang=("C", "WASM"), licence="Apache--2.0", status="v0.1-dev",
-        tagline="Community plugins and examples",
-        prompt="make -C examples/hello-native test",
-        output=["[*] dlopen ./libhello.so", "[+] ABI v1 accepted, wrong ABI refused",
-                "[+] plugin examples.hello-native 0.1.0: 1 assets discovered"],
-        about="Plugins maintained by the community and the core team, each with a declared risk level.",
-        features=[
-            ("Categories", "network, endpoint, cloud, monitoring, ticketing, visualization"),
-            ("Manifest", "Every manifest validated in CI with multimate-plugin"),
-            ("Risk", "0 = WASM read-only … 5 = native C ABI"),
-            ("Example", "`examples/hello-native`: C ABI loaded through dlopen"),
+        module="PLUGINS", public=True, lang=("C", "WASM"), licence="Apache-2.0", status="v0.1-dev",
+        tagline="Community plugins and examples", prompt="make -C examples/hello-native test",
+        about="multimate-plugins-community collects plugins maintained by the community and the core team, each "
+              "with a manifest validated in CI, a declared risk level (0 = WASM read-only … 5 = native) and tests. "
+              "examples/hello-native shows the C ABI loaded through dlopen.",
+        packages=[
+            P("hello-native", "Example native plugin (C ABI, risk level 5) and its dlopen host test.", "16 KB",
+              ["git clone https://github.com/M-ultimate/multimate-contracts",
+               "git clone https://github.com/M-ultimate/multimate-plugins-community",
+               "make -C multimate-plugins-community/examples/hello-native"],
+              ["libc6", "gcc", "make", "multimate-contracts (include/multimate_plugin.h)"],
+              [B("host_test", "Loads libhello.so, refuses a wrong ABI, delivers an event and reads health.",
+                 [("make -C examples/hello-native test", "plugin")])]),
         ],
-        install=["git clone https://github.com/M-ultimate/multimate-contracts",
-                 "git clone https://github.com/M-ultimate/multimate-plugins-community"],
-        usage=[("Build and test the C example", "make -C examples/hello-native test")],
-        tree=["network/ endpoint/ cloud/ monitoring/ ticketing/ visualization/", "examples/hello-native/"],
-        notes="Production plugins should be WASM; native plugins are accepted here only as examples.",
     ),
     "multimate-docs": dict(
-        module="DOCS", public=True, lang=("Markdown", "draw.io"), licence="Apache--2.0", status="v0.1-dev",
-        tagline="Specification, decisions, diagrams",
-        prompt="cat status.md",
-        output=["[+] M1 enrollment + mTLS + revocation + audit: done", "[~] M2 collector service, config backup: next",
-                "[ ] M3 TOTP, approved actions, WASM host", "[ ] M4 console", "[ ] M5 release v0.1"],
-        about="The written reference of M-Ultimate Eye of God: what v0.1 is, why it is built this way, and how far it got.",
-        features=[
-            ("Spec", "`spec/spec-v0.1.md`: scope, languages, data model, contracts, security, acceptance"),
-            ("Status", "`status.md`: what works, what is next"),
-            ("ADR", "Languages, repository layout"),
-            ("Diagrams", "draw.io SVG: components, data model, enrollment, plugin lifecycle"),
+        module="DOCS", public=True, lang=("Markdown", "draw.io"), licence="Apache-2.0", status="v0.1-dev",
+        tagline="Specification, decisions, diagrams", prompt="cat status.md",
+        about="multimate-docs is the written reference of M-Ultimate Eye of God: the v0.1 specification, the "
+              "architecture decision records, the draw.io diagrams, the status of every milestone, and the "
+              "generators of the diagrams and of every README of the organisation.",
+        packages=[
+            P("multimate-docs", "Specification, ADRs, diagrams, status, README and diagram generators.", "220 KB",
+              ["git clone https://github.com/M-ultimate/multimate-docs"],
+              ["python3", "python3-pyfiglet (README banners)", "diagrams.net (to edit the .drawio.svg files)"],
+              [B("diagrams.py", "Regenerates architecture/*.drawio.svg.", [("python3 tools/diagrams.py", None)]),
+               B("readme_kit.py", "Regenerates the README and banner of every repository from tools/help/.",
+                 [("python3 tools/readme_kit.py ..", None)])], kind="source"),
         ],
-        install=["git clone https://github.com/M-ultimate/multimate-docs"],
-        usage=[("Regenerate diagrams", "python3 tools/diagrams.py"),
-               ("Regenerate every README of the organisation", "python3 tools/readme_kit.py ..")],
-        tree=["spec/   status.md   adr/   architecture/   tools/"],
-        notes="Diagrams open in diagrams.net for editing.",
     ),
     "multimate-deployment": dict(
-        module="DEPLOYMENT", public=True, lang=("Docker", "systemd", "Bash"), licence="Apache--2.0", status="v0.1-dev",
-        tagline="Install, lab and end-to-end test",
-        prompt="./lab/e2e.sh",
-        output=["[+] enrolled as 01a282a6-4428… (asset 01a282a6-4425…)", "[+] token reuse refused: MU-ENR-001",
-                "[+] agent online, 3 interfaces, 5 metric series", "[+] revoked agent stopped", "[+] tampered audit entry 3 detected"],
-        about="Everything needed to run M-Ultimate Eye of God on one host, and the test that proves the chain works end to end.",
-        features=[
-            ("Compose", "PostgreSQL 16 + TimescaleDB and multimate-server"),
-            ("systemd", "Hardened agent unit"),
-            ("Lab", "Login, token, CA pinning, enrollment, mTLS telemetry, revocation, audit tamper detection"),
-            ("Nightly", "e2e workflow against the main branch of every repository"),
+        module="DEPLOYMENT", public=True, lang=("Docker", "Bash"), licence="Apache-2.0", status="v0.1-dev",
+        tagline="Install, lab and end-to-end test", prompt="./lab/e2e.sh",
+        about="multimate-deployment runs M-Ultimate Eye of God on a single host (PostgreSQL 16 + TimescaleDB and "
+              "multimate-server) and holds the end-to-end test that proves the whole chain: login, enrollment "
+              "token, CA pinning, enrollment, mTLS telemetry, revocation and audit tamper detection. The e2e "
+              "workflow runs it nightly against the main branch of every repository.",
+        packages=[
+            P("multimate-deployment", "Docker Compose stack, hardened agent unit, lab and e2e test.", "24 KB",
+              ["git clone https://github.com/M-ultimate/multimate-deployment",
+               "cp compose/.env.example compose/.env"],
+              ["docker-ce + docker-compose-plugin", "postgresql-client (lab)", "curl", "python3",
+               "multimate-server and multimate-agent binaries (lab)"],
+              [B("e2e.sh", "End-to-end test against a disposable local database.", [("./lab/e2e.sh", None)])],
+              kind="source"),
         ],
-        install=["git clone https://github.com/M-ultimate/multimate-deployment && cd multimate-deployment",
-                 "cp compose/.env.example compose/.env   # set real passwords"],
-        usage=[("Start", "docker compose -f compose/compose.yaml --env-file compose/.env up -d"),
-               ("Create the owner", "docker compose -f compose/compose.yaml exec server multimate-server bootstrap-owner --username admin"),
-               ("End-to-end test", "./lab/e2e.sh")],
-        tree=["compose/   systemd/   lab/"],
-        notes="REST is published on 127.0.0.1 only: put a TLS reverse proxy in front of it.",
-    ),
-    "multimate-enterprise": dict(
-        module="ENTERPRISE", public=False, lang=("Rust", "Go"), licence="Proprietary", status="private",
-        tagline="Enterprise Edition modules",
-        prompt="ls",
-        output=["ha/  multi-region/  multi-tenant/  pam/  grc/  advanced-siem/  advanced-soar/",
-                "digital-twin/  enterprise-3d/  enterprise-ai/  cost-governance/  supplier-governance/",
-                "enterprise-api/  enterprise-console/  docs/internal/"],
-        about="Commercial modules of M-Ultimate Eye of God Enterprise Edition, and the original vision documents.",
-        features=[
-            ("Rule", "Depends on tagged public releases; never copies their code"),
-            ("Integration", "Plugs in as services or plugins, never as `if edition == enterprise` in the core"),
-            ("Docs", "`docs/internal/`: vision V1/V2, plugin architecture, two-edition plan, repository plan"),
-        ],
-        install=["git clone https://github.com/M-ultimate/multimate-enterprise   # organisation members only"],
-        usage=[("Status", "Modules not started; see docs/internal/")],
-        tree=["<module>/README.md for each planned module", "docs/internal/sources/"],
-        notes="Confidential. Nothing here is ever published.",
-    ),
-    "multimate-enterprise-connectors": dict(
-        module="CONNECTORS", public=False, lang=("Rust", "Go", "WASM"), licence="Proprietary", status="private",
-        tagline="Certified proprietary connectors",
-        prompt="ls",
-        output=["network/  firewall/  cloud/  identity/  edr/  siem/  virtualization/  storage/  industrial/"],
-        about="Vendor connectors built with the public plugin SDK and certified before entering the Enterprise registry.",
-        features=[
-            ("Certification", "Permission review, per-model compatibility, security tests, behavioural analysis"),
-            ("Release", "Quarantine period, signed release, revocation procedure"),
-        ],
-        install=["git clone https://github.com/M-ultimate/multimate-enterprise-connectors   # organisation members only"],
-        usage=[("Status", "No connector yet")],
-        tree=["<category>/README.md"],
-        notes="Confidential.",
-    ),
-    "multimate-security-services": dict(
-        module="SECURITY", public=False, lang=("Rust",), licence="Proprietary", status="private",
-        tagline="Advanced SIEM, SOAR, PAM, HSM/KMS",
-        prompt="ls",
-        output=["siem/  soar/  threat-intel/  pam/  hsm-kms/  evidence/"],
-        about="Advanced security services of the Enterprise Edition. The Standard edition keeps mTLS, machine "
-              "identity, RBAC, basic audit and signature validation in the public core.",
-        features=[
-            ("SIEM/SOAR", "Correlation, playbooks, threat intelligence"),
-            ("PAM", "Privileged sessions, just-in-time access"),
-            ("Keys", "HSM and KMS integration, advanced evidence"),
-        ],
-        install=["git clone https://github.com/M-ultimate/multimate-security-services   # organisation members only"],
-        usage=[("Status", "Not started")],
-        tree=["siem/ soar/ threat-intel/ pam/ hsm-kms/ evidence/"],
-        notes="Confidential.",
-    ),
-    "multimate-release": dict(
-        module="RELEASE", public=False, lang=("YAML", "CI"), licence="Proprietary", status="private",
-        tagline="Assembly, signing, SBOM, channels",
-        prompt="cat compatibility.yaml",
-        output=['releases: "0.1.0": status: in-development', "  multimate-contracts: main   multimate-core: main",
-                "channels: [stable, lts, security, candidate, beta, nightly]"],
-        about="Assembles, signs and publishes the Standard and Enterprise releases from exact tags of every repository.",
-        features=[
-            ("Matrix", "`compatibility.yaml`: the tags that make up each release"),
-            ("Supply chain", "Signed artefacts, SBOM, provenance, fast revocation"),
-            ("Channels", "stable, LTS, security, candidate, beta, nightly"),
-        ],
-        install=["git clone https://github.com/M-ultimate/multimate-release   # organisation members only"],
-        usage=[("Status", "Release tooling lands with milestone M5")],
-        tree=["compatibility.yaml   README.md"],
-        notes="Confidential.",
     ),
 }
+
+for _name, _private in [("multimate-enterprise", "Enterprise Edition modules"),
+                        ("multimate-enterprise-connectors", "Certified proprietary connectors"),
+                        ("multimate-security-services", "Advanced SIEM, SOAR, PAM, HSM/KMS"),
+                        ("multimate-release", "Assembly, signing, SBOM, channels")]:
+    REPOS[_name] = dict(
+        module=_name.replace("multimate-", "").upper(), public=False, lang=("Rust", "Go"), licence="Proprietary",
+        status="private", tagline=_private, prompt="ls",
+        about=f"{_private} of M-Ultimate Eye of God. Restricted to members of the {ORG} organisation; depends only "
+              "on tagged releases of the public repositories and never copies their code.",
+        packages=[P(_name, _private + ".", "not built yet",
+                    [f"git clone https://github.com/{ORG}/{_name}   # organisation members only"],
+                    ["multimate-contracts", "multimate-core"], kind="planned")],
+    )
 
 ORDER = list(REPOS)
 
@@ -388,55 +293,89 @@ LOGOS = {"Rust": "rust", "Go": "go", "Python": "python", "TypeScript": "typescri
          "C": "c", "Docker": "docker", "Markdown": "markdown", "WASM": "webassembly", "Bash": "gnubash"}
 
 
+# ----------------------------------------------------------------------------- README (kali.org/tools layout)
+def _esc(t: str) -> str:
+    # shields.io: a single "-" separates fields; a literal dash is "--".
+    return re.sub(r"(?<!-)-(?!-)", "--", t).replace(" ", "_").replace("|", "%7C")
+
+
+def badge(label: str, msg: str, color: str, logo: str | None = None) -> str:
+    q = f"https://img.shields.io/badge/{_esc(label)}-{_esc(msg)}-{color}?style=for-the-badge&labelColor=0a0e14"
+    if logo:
+        q += f"&logo={logo}&logoColor=white"
+    return f'<img alt="{label}: {msg}" src="{q}">'
+
+
+LOGOS = {"Rust": "rust", "Go": "go", "Python": "python", "TypeScript": "typescript", "React": "react",
+         "C": "c", "Docker": "docker", "Markdown": "markdown", "WASM": "webassembly", "Bash": "gnubash"}
+
+
+def anchor(text: str) -> str:
+    return re.sub(r"[^a-z0-9 _-]", "", text.lower()).replace(" ", "-")
+
+
 def readme(name: str, r: dict) -> str:
     accent = "00ff9c" if r["public"] else "ff3b5c"
     badges = [badge("status", r["status"], accent), badge("licence", r["licence"], "5fafff")]
-    for lang in r["lang"]:
-        badges.append(badge("lang", lang, "30363d", LOGOS.get(lang.split("_")[0])))
+    badges += [badge("lang", lang, "30363d", LOGOS.get(lang)) for lang in r["lang"]]
     if r["public"] and name != "multimate-console":
         wf = "e2e" if name == "multimate-deployment" else "ci"
-        badges.append(f'<a href="https://github.com/{ORG}/{name}/actions"><img alt="CI" '
-                      f'src="https://img.shields.io/github/actions/workflow/status/{ORG}/{name}/{wf}.yml?branch=main&style=for-the-badge&labelColor=0a0e14&label=ci"></a>')
-    out = [f'<div align="center">', "",
-           f'<img src=".github/assets/banner.svg" alt="M-Ultimate Eye of God — {r["module"]}" width="100%">', "",
-           " ".join(badges), "",
-           f'**`{name}`** · {r["tagline"]}', "", "</div>", "", "---", ""]
-    out += ["```console", f'┌──(root㉿eog)-[~/{name}]', f'└─# {r["prompt"]}'] + r["output"] + ["```", ""]
-    out += ["## ⟦ about ⟧", "", r["about"], ""]
-    if not r["public"]:
-        out += ["> [!CAUTION]", "> **Restricted repository.** Proprietary and confidential: never copy its content into a public repository.", ""]
-    out += ["## ⟦ features ⟧", "", "| | |", "|---|---|"]
-    out += [f"| **`{k}`** | {v} |" for k, v in r["features"]] + [""]
-    out += ["## ⟦ install ⟧", "", "```bash"] + r["install"] + ["```", ""]
-    out += ["## ⟦ usage ⟧", ""]
-    for title, cmd in r["usage"]:
-        out += [f"**[+]** {title}", "", "```bash", cmd, "```", ""]
-    out += ["## ⟦ layout ⟧", "", "```text"] + r["tree"] + ["```", ""]
-    if r.get("notes"):
-        out += [f"> [!NOTE]", f"> {r['notes']}", ""]
-    out += ["## ⟦ ecosystem ⟧", "", "| repo | role | |", "|---|---|---|"]
-    for other in ORDER:
-        o = REPOS[other]
-        if not r["public"] or o["public"]:
-            here = " ◀ you are here" if other == name else ""
-            vis = "🟢" if o["public"] else "🔒"
-            out.append(f"| {vis} [`{other}`](https://github.com/{ORG}/{other}) | {o['tagline']} | {here} |")
-    out += ["", "## ⟦ responsible use ⟧", "",
-            "> [!WARNING]",
-            "> M-Ultimate Eye of God is a **governance and administration platform for infrastructure you own or are "
-            "explicitly authorised to manage**. Discovery only targets declared ranges, every action is authenticated, "
-            "approved and recorded in a hash-chained audit log. Using it against systems without authorisation is illegal "
-            "and outside the scope of this project.", ""]
+        badges.append(f'<a href="{GH}/{name}/actions"><img alt="ci" src="https://img.shields.io/github/actions/'
+                      f'workflow/status/{ORG}/{name}/{wf}.yml?branch=main&style=for-the-badge&labelColor=0a0e14&label=ci"></a>')
+    o = ['<div align="center">', "",
+         f'<img src=".github/assets/banner.svg" alt="M-Ultimate Eye of God — {r["module"]}" width="100%">', "",
+         " ".join(badges), "", "</div>", "", f"# {name}", "", r["about"], ""]
+    links = [f"[Homepage]({GH})", f"[Source Code Repository]({GH}/{name})"]
     if r["public"]:
-        out += ["## ⟦ contribute ⟧", "",
-                "```text",
-                "[1] read CONTRIBUTING.md        [2] make check must pass",
-                "[3] sign the CLA (bot asks)    [4] security issues → SECURITY.md, never public issues",
-                "```", ""]
-    out += ['<div align="center">', "",
-            f'<sub><code>M-ULTIMATE // EYE OF GOD</code> · {r["licence"].replace("--", "-").replace("_|_", " | ").replace("_", " ")} · '
-            f'<a href="https://github.com/{ORG}">github.com/{ORG}</a></sub>', "", "</div>", ""]
-    return "\n".join(out)
+        links += [f"[Documentation]({GH}/multimate-docs)", f"[Issues]({GH}/{name}/issues)",
+                  f"[Edit this page]({GH}/multimate-docs/blob/main/tools/readme_kit.py)"]
+    o += ["- " + " | ".join(links), ""]
+    if not r["public"]:
+        o += ["> [!CAUTION]", "> **Restricted repository.** Proprietary and confidential: never copy its content into a public repository.", ""]
+
+    # Packages & Binaries index
+    o += ["## Packages & Binaries", ""]
+    for p in r["packages"]:
+        o.append(f"- [{p['name']}](#{anchor(p['name'])})")
+        for b in p["binaries"]:
+            o.append(f"  - [{b['name']}](#{anchor(b['name'])}-1)" if b["name"] == p["name"] else f"  - [{b['name']}](#{anchor(b['name'])})")
+    o += ["", "---", ""]
+
+    for p in r["packages"]:
+        kind = {"library": " `LIBRARY`", "source": " `SOURCE`", "planned": " `PLANNED`"}.get(p["kind"], "")
+        o += [f"## {p['name']}", "", f"{p['desc']}{kind}", "",
+              f"**Installed size:** `{p['size']}`  ", "**How to install:**", "", "```bash"] + p["install"] + ["```", "",
+              "<details>", "<summary><b>Dependencies:</b></summary>", ""] + [f"- {d}" for d in p["deps"]] + ["", "</details>", ""]
+        for b in p["binaries"]:
+            o += [f"### {b['name']}", "", b["desc"], ""]
+            for cmd, helpfile in b["helps"]:
+                o += ["```console", f"root@kali:~# {cmd}"]
+                if helpfile:
+                    o += [H(helpfile)]
+                o += ["```", ""]
+            if b.get("example"):
+                o += [f"#### {b['name']} Usage Example", "", "```console", H(b["example"]), "```", ""]
+        o += ["---", ""]
+
+    o += ["## Ecosystem", "", "| | repository | role |", "|---|---|---|"]
+    for other in ORDER:
+        x = REPOS[other]
+        if not r["public"] or x["public"]:
+            mark = "◀" if other == name else ("🟢" if x["public"] else "🔒")
+            o.append(f"| {mark} | [`{other}`]({GH}/{other}) | {x['tagline']} |")
+    o += ["", "## Responsible use", "", "> [!WARNING]",
+          "> M-Ultimate Eye of God is a **governance and administration platform for infrastructure you own or are "
+          "explicitly authorised to manage**. Discovery only targets declared ranges; every action is authenticated, "
+          "approved and recorded in a hash-chained audit log. Using it against systems without authorisation is "
+          "illegal and outside the scope of this project.", ""]
+    if r["public"]:
+        o += ["## Contributing", "", "```text",
+              "[1] read CONTRIBUTING.md        [2] make check must pass",
+              "[3] sign the CLA (bot asks)    [4] vulnerabilities → SECURITY.md, never public issues",
+              "```", ""]
+    o += ['<div align="center"><sub><code>M-ULTIMATE // EYE OF GOD</code> · '
+          f'{r["licence"]} · <a href="{GH}">github.com/{ORG}</a></sub></div>', ""]
+    return "\n".join(o)
 
 
 def main() -> int:

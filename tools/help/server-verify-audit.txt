@@ -1,0 +1,6 @@
+Recompute the audit hash chain and print the head hash
+
+Usage: multimate-server --database-url <DATABASE_URL> verify-audit
+
+Options:
+  -h, --help  Print help

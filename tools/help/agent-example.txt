@@ -1,0 +1,2 @@
+root@kali:~# MULTIMATE_ENROLL_TOKEN=mue_… multimate-agent enroll --server eog.lab --ca-file ca.pem --ca-fingerprint 0000deadbeef
+Error: CA fingerprint mismatch: file has 315898f79889ef3adeb614d4dec315805012fe3edebae31452143773d66750fe, token says 0000deadbeef. Refusing to trust it.

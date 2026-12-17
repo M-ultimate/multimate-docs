@@ -1,0 +1,8 @@
+Create the first owner account. Refuses if any user exists
+
+Usage: multimate-server --database-url <DATABASE_URL> bootstrap-owner --username <USERNAME> --password <PASSWORD>
+
+Options:
+      --username <USERNAME>  
+      --password <PASSWORD>  Read from MULTIMATE_BOOTSTRAP_PASSWORD to keep it out of shell history [env: MULTIMATE_BOOTSTRAP_PASSWORD]
+  -h, --help                 Print help

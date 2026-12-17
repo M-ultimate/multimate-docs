@@ -1,0 +1,6 @@
+Print what the agent would report, without contacting the server
+
+Usage: multimate-agent facts
+
+Options:
+  -h, --help  Print help

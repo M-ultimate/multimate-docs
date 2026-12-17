@@ -1,0 +1,10 @@
+Run the server
+
+Usage: multimate-server --database-url <DATABASE_URL> serve [OPTIONS]
+
+Options:
+      --rest-addr <REST_ADDR>        [env: MULTIMATE_REST_ADDR=] [default: 127.0.0.1:8080]
+      --enroll-addr <ENROLL_ADDR>    [env: MULTIMATE_ENROLL_ADDR=] [default: 0.0.0.0:8444]
+      --agent-addr <AGENT_ADDR>      [env: MULTIMATE_AGENT_ADDR=] [default: 0.0.0.0:8445]
+      --server-names <SERVER_NAMES>  DNS names and IPs written into the server certificate [env: MULTIMATE_SERVER_NAMES=] [default: localhost,127.0.0.1]
+  -h, --help                         Print help

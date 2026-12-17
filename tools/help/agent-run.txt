@@ -1,0 +1,6 @@
+Run the agent loop
+
+Usage: multimate-agent run
+
+Options:
+  -h, --help  Print help

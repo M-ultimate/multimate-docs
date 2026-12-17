@@ -1,0 +1,7 @@
+Usage of asset list:
+  -kind string
+    	filter by kind
+  -limit int
+    	page size (default 50)
+  -q string
+    	search text

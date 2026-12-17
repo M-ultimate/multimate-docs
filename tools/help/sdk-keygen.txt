@@ -1,0 +1,5 @@
+usage: multimate-plugin keygen [-h] [--out OUT]
+
+options:
+  -h, --help  show this help message and exit
+  --out OUT

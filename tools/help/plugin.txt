@@ -1,0 +1,1 @@
+plugin examples.hello-native 0.1.0: 1 assets discovered

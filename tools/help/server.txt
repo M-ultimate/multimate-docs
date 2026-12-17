@@ -1,0 +1,16 @@
+M-Ultimate Control Plane
+
+Usage: multimate-server [OPTIONS] --database-url <DATABASE_URL> <COMMAND>
+
+Commands:
+  serve            Run the server
+  bootstrap-owner  Create the first owner account. Refuses if any user exists
+  verify-audit     Recompute the audit hash chain and print the head hash
+  help             Print this message or the help of the given subcommand(s)
+
+Options:
+      --database-url <DATABASE_URL>  PostgreSQL URL [env: MULTIMATE_DATABASE_URL=]
+      --data-dir <DATA_DIR>          Directory for the CA, server certificate and config blobs [env: MULTIMATE_DATA_DIR=] [default: /var/lib/multimate]
+      --org <ORG>                    Organization name used for the internal CA and the first tenant [env: MULTIMATE_ORG=] [default: Default]
+  -h, --help                         Print help
+  -V, --version                      Print version

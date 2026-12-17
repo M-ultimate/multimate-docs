@@ -1,0 +1,8 @@
+usage: multimate-plugin verify [-h] --pub PUB dir
+
+positional arguments:
+  dir
+
+options:
+  -h, --help  show this help message and exit
+  --pub PUB

@@ -1,0 +1,8 @@
+usage: multimate-plugin sign [-h] --key KEY dir
+
+positional arguments:
+  dir
+
+options:
+  -h, --help  show this help message and exit
+  --key KEY

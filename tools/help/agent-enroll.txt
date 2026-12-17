@@ -1,0 +1,19 @@
+Enroll this machine with a one-time token
+
+Usage: multimate-agent enroll [OPTIONS] --server <SERVER> --token <TOKEN> --ca-file <CA_FILE> --ca-fingerprint <CA_FINGERPRINT>
+
+Options:
+      --server <SERVER>
+          Server host name as written in its certificate
+      --enroll-port <ENROLL_PORT>
+          [default: 8444]
+      --agent-port <AGENT_PORT>
+          [default: 8445]
+      --token <TOKEN>
+          One-time token. Prefer the env var to keep it out of `ps` [env: MULTIMATE_ENROLL_TOKEN]
+      --ca-file <CA_FILE>
+          CA certificate given with the token
+      --ca-fingerprint <CA_FINGERPRINT>
+          SHA-256 fingerprint given with the token; the CA file must match it
+  -h, --help
+          Print help

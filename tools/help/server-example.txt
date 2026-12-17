@@ -1,0 +1,11 @@
+root@kali:~# MULTIMATE_BOOTSTRAP_PASSWORD=*************** multimate-server bootstrap-owner --username admin
+owner created: 01a28514-f057-73b1-a72a-6c5886790946
+
+root@kali:~# multimate-server verify-audit
+{
+  "valid": true,
+  "checked": 1,
+  "first_invalid_seq": null,
+  "head_hash": "fec4a2c8a7ed28c0619af55ed0f291154179703632cd988cbefeb0e8ca4a8545",
+  "error": null
+}

@@ -1,0 +1,15 @@
+M-Ultimate Eye of God agentless collector (SNMPv3, Syslog, LLDP)
+
+usage: multimate-collector <command> [options]
+
+commands:
+  enroll    enroll this collector with a one-time token
+  run       poll the declared targets and forward syslog
+  version   print the version
+  help      show this help
+
+options:
+  -config string      config file (default "/etc/multimate/collector.json")
+  -token-env string   env var holding the one-time token (enroll only) (default "MULTIMATE_ENROLL_TOKEN")
+
+Only targets returned by the server are polled. SNMPv3 authPriv only.

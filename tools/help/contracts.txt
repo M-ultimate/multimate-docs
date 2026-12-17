@@ -1,0 +1,4 @@
+openapi: ok
+plugin manifest schema: ok
+errors: 24 codes, capabilities: 36: ok
+C header: ok
