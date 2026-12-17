@@ -1,6 +1,6 @@
 # Status — v0.1 skeleton
 
-Last update: 2026-12-16. Milestones refer to [spec-v0.1.md](spec/spec-v0.1.md). Repository layout: [ADR 0003](adr/0003-multi-repositories.md).
+Last update: 2026-12-17. All 10 public repositories have green CI; the nightly e2e passes on GitHub Actions. Milestones refer to [spec-v0.1.md](spec/spec-v0.1.md). Repository layout: [ADR 0003](adr/0003-multi-repositories.md).
 
 ## Works and is tested
 
@@ -19,11 +19,9 @@ Last update: 2026-12-16. Milestones refer to [spec-v0.1.md](spec/spec-v0.1.md). 
 | C ABI | Example native plugin loaded by `dlopen` host test; wrong ABI refused. |
 | Syslog parser (Go) | RFC 3164 + 5424, year roll-over, peer filtering: 6 tests. |
 
-## Written but not yet compiled
+## Compiled in CI, not yet exercised end to end
 
-- `multimate-collector`: `internal/snmp` and `cmd/multimate-collector`: need `gosnmp`, `grpc-go` and the
-  generated Go stubs (`make gen-go` in multimate-contracts). CI builds them.
-- The server does not implement `CollectorService` yet (milestone M2).
+- `multimate-collector`: SNMPv3 poller and gRPC client compile and pass `go vet` on GitHub Actions against the generated stubs of `multimate-contracts`; no test against a real or simulated device yet.
 
 ## Not started (by milestone)
 
