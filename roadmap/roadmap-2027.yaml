@@ -1,0 +1,166 @@
+# M-Ultimate Eye of God — plan de projet 2027 (source unique).
+# tools/roadmap_sync.py crée à partir de ce fichier : milestones, labels et issues dans chaque dépôt,
+# et roadmap/ROADMAP.md. Ne modifiez pas les issues à la main pour changer le plan : modifiez ce fichier.
+#
+# est = estimation en jours-personne (jp). Une personne ≈ 18 jp productifs par mois.
+
+project:
+  name: "M-Ultimate Eye of God — Roadmap 2027"
+  start: 2027-01-04
+  end: 2027-12-17
+  team_assumption: "3 personnes à temps plein (1 lead + 2 développeurs) ; voir la section Capacité"
+
+releases:
+  - id: v0.1
+    name: "Fondation"
+    start: 2027-01-04
+    due: 2027-02-26
+    phase: "A + B (début) — Phase 1 Administration"
+    goal: "Terminer la v0.1 de la spec : les 12 critères d'acceptation passent en CI sur le laboratoire de référence."
+    exit:
+      - "Les 12 critères d'acceptation de la spec v0.1 passent dans le workflow e2e"
+      - "Installation Compose testée sur une VM Ubuntu vierge en moins de 10 minutes"
+      - "Tags v0.1.0 posés sur tous les dépôts publics et matrice de compatibilité à jour"
+    tasks:
+      - {id: R1-01, repo: multimate-core, type: feature, est: 6, title: "Implémenter CollectorService côté serveur", accept: ["GetTargets ne renvoie que les cibles déclarées par un administrateur", "ReportDevice crée ou met à jour l'asset (dédoublonnage par sys_name et MAC)", "ReportNeighbors et PushLogs stockés", "Tests d'intégration avec PostgreSQL"]}
+      - {id: R1-02, repo: multimate-core, type: feature, est: 3, title: "API REST de déclaration des cibles réseau", accept: ["POST/GET/DELETE /v1/network-targets", "Chaque déclaration de plage est auditée", "Permission network.target.write"]}
+      - {id: R1-03, repo: multimate-core, type: feature, est: 4, title: "Topologie : voisins LLDP vers asset_relation", accept: ["Relations connected_to créées depuis LLDP et agents", "GET /v1/topology renvoie le graphe du labo identique au simulateur"]}
+      - {id: R1-04, repo: multimate-core, type: feature, est: 5, title: "Sauvegarde et diff des configurations réseau", accept: ["Blobs adressés par SHA-256 dans le data dir", "config_snapshot.changed calculé", "GET /v1/configs/diff renvoie un diff unifié", "Événement config.changed dans l'outbox"]}
+      - {id: R1-05, repo: multimate-collector, type: feature, est: 4, title: "Sauvegarde de configuration par SSH", accept: ["Commande de lecture seule par constructeur (show running-config)", "Clé d'hôte SSH épinglée", "ReportConfig envoyé, jamais de commande d'écriture"]}
+      - {id: R1-06, repo: multimate-deployment, type: test, est: 4, title: "Simulateur SNMP et LLDP dans le laboratoire", accept: ["20 équipements simulés (snmpsim) avec topologie déclarée", "Utilisé par le workflow e2e"]}
+      - {id: R1-07, repo: multimate-core, type: feature, est: 4, title: "Règles d'alerte à seuil et incidents simples", accept: ["alert_rule évaluée sur les métriques", "Une alerte ouvre un incident suivi jusqu'à sa clôture", "REST /v1/alerts et /v1/incidents"]}
+      - {id: R1-08, repo: multimate-core, type: test, est: 3, title: "Test RBAC de chaque route avec chaque rôle", accept: ["Matrice route × rôle générée depuis l'OpenAPI", "Aucune écriture possible en viewer"]}
+      - {id: R1-09, repo: multimate-core, type: feature, est: 3, title: "Export JSON complet et réimport", accept: ["multimate-server export / import", "Réimport dans une instance vierge vérifié en CI"]}
+      - {id: R1-10, repo: multimate-console, type: feature, est: 12, title: "Console v0.1 : inventaire, agents, topologie 2D, configs, incidents, audit", accept: ["Client généré depuis l'OpenAPI", "Connexion, liste et détail des assets, graphe 2D, diff de configs, incidents, recherche d'audit", "Aucun secret stocké dans le navigateur"]}
+      - {id: R1-11, repo: multimate-deployment, type: infra, est: 3, title: "Installation Compose validée sur VM vierge", accept: ["Script d'installation idempotent", "Test CI sur une VM Ubuntu 24.04 neuve < 10 min"]}
+      - {id: R1-12, repo: multimate-core, type: test, est: 3, title: "Test de charge du laboratoire de référence", accept: ["50 agents et 20 équipements", "Syslog ingéré à 1 000 messages/s", "Métrique visible < 15 s"]}
+      - {id: R1-13, repo: multimate-release, type: infra, est: 2, title: "Première release v0.1.0 et matrice de compatibilité", accept: ["Tags v0.1.0 sur tous les dépôts publics", "Dépendances git passées de main aux tags"]}
+      - {id: R1-14, repo: multimate-docs, type: docs, est: 3, title: "Guide d'installation et d'administration v0.1", accept: ["Installation, enrôlement, déclaration réseau, sauvegarde, mise à jour"]}
+
+  - id: v0.2
+    name: "Administration"
+    start: 2027-03-01
+    due: 2027-04-30
+    phase: "B — Phase 1 Administration complète"
+    goal: "Administrer réellement un parc mixte Linux/Windows et ses équipements réseau, sans terminal libre."
+    exit:
+      - "Agent Windows enrôlé et supervisé dans le laboratoire"
+      - "Une dérive de configuration est détectée, corrigée après approbation et peut être annulée"
+      - "Une action paramétrée (ex. créer un VLAN) passe demande → approbation → exécution → vérification"
+    tasks:
+      - {id: R2-01, repo: multimate-core, type: security, est: 4, title: "MFA TOTP obligatoire pour les rôles d'écriture", accept: ["Enrôlement TOTP avec codes de secours", "Refus de connexion d'un rôle d'écriture sans TOTP", "Secret TOTP chiffré"]}
+      - {id: R2-02, repo: multimate-core, type: security, est: 3, title: "Rôles limités par site", accept: ["user_role.site_id appliqué à chaque requête", "Tests d'isolement entre sites"]}
+      - {id: R2-03, repo: multimate-core, type: security, est: 4, title: "Séparer CA racine hors ligne et CA intermédiaire", accept: ["Racine générée hors ligne et exportée chiffrée", "Rotation de l'intermédiaire documentée et testée"]}
+      - {id: R2-04, repo: multimate-core, type: security, est: 3, title: "Chiffrer la clé de CA et les secrets au repos", accept: ["Clé de chiffrement de clés hors base", "Aucun secret en clair sur disque"]}
+      - {id: R2-05, repo: multimate-core, type: feature, est: 6, title: "Catalogue d'actions signées et workflow d'approbation", accept: ["Actions prédéfinies avec schéma de paramètres", "Le demandeur ne peut pas approuver", "Commande signée Ed25519 envoyée à l'agent", "Résultat audité"]}
+      - {id: R2-06, repo: multimate-agent, type: feature, est: 5, title: "Exécution des actions approuvées par l'agent", accept: ["Vérification de signature et de schéma côté agent", "Actions : redémarrer un service, collecter des diagnostics", "Aucun shell"]}
+      - {id: R2-07, repo: multimate-agent, type: feature, est: 12, title: "Agent Windows", accept: ["Service Windows, inventaire WMI, métriques", "Enrôlement et mTLS identiques à Linux", "Installateur MSI signé"]}
+      - {id: R2-08, repo: multimate-core, type: feature, est: 8, title: "Configuration déclarative : état souhaité, dérive, rollback", accept: ["ConfigurationBaseline et politiques (ex. SNMPv3 partout)", "Dérive détectée et affichée", "Rollback vers un snapshot avec plan approuvé"]}
+      - {id: R2-09, repo: multimate-collector, type: feature, est: 6, title: "NETCONF et RESTCONF en lecture", accept: ["Lecture des interfaces, VLAN, routes", "Tests contre un équipement simulé"]}
+      - {id: R2-10, repo: multimate-collector, type: feature, est: 5, title: "Actions réseau paramétrées (VLAN, port en maintenance)", accept: ["Uniquement via action approuvée et signée", "Rollback automatique si la vérification échoue"]}
+      - {id: R2-11, repo: multimate-core, type: feature, est: 6, title: "CMDB complète : propriétaires, localisations, cycle de vie, criticité", accept: ["AssetOwner, AssetLocation, AssetLifecycle", "Détection des actifs inconnus et des doublons"]}
+      - {id: R2-12, repo: multimate-core, type: feature, est: 4, title: "Fenêtres de maintenance et demandes de changement simples", accept: ["ChangeRequest avec risque, plan de test et plan de rollback", "Actions bloquées hors fenêtre sauf urgence auditée"]}
+      - {id: R2-13, repo: multimate-core, type: feature, est: 6, title: "Hôte de plugins WASM (wasmtime)", accept: ["Charge un plugin signé conforme au WIT", "Sans réseau ni fichiers, quotas CPU et mémoire", "Installé ≠ activé"]}
+      - {id: R2-14, repo: multimate-plugin-sdk, type: feature, est: 5, title: "SDK Rust pour plugins WASM", accept: ["Bindings générés depuis le WIT", "Exemple compilé et chargé par le serveur"]}
+      - {id: R2-15, repo: multimate-console, type: feature, est: 10, title: "Console v0.2 : actions, approbations, dérive, CMDB, MFA", accept: ["Écran demande/approbation", "Vue dérive et rollback", "Fiches CMDB"]}
+      - {id: R2-16, repo: multimate-deployment, type: infra, est: 5, title: "Chart Helm et déploiement Kubernetes Standard", accept: ["Installation sur K3s testée", "Secrets via Kubernetes Secrets"]}
+      - {id: R2-17, repo: multimate-cli, type: feature, est: 3, title: "CLI : actions, approbations, configs, cibles réseau", accept: ["multimate action request|approve|list", "multimate config diff|rollback"]}
+
+  - id: v0.3
+    name: "Opérations"
+    start: 2027-05-03
+    due: 2027-06-30
+    phase: "B (fin) + Phase 2 Opérations + début Phase 3 Sécurité"
+    goal: "Exploiter au quotidien : ITSM intégré, vulnérabilités, SIEM de base, isolation contrôlée. Première release Standard complète."
+    exit:
+      - "Un incident est relié à ses alertes, ses actifs, ses changements et son post-mortem"
+      - "Les vulnérabilités connues d'un parc de 50 machines sont listées et priorisées"
+      - "Un poste compromis simulé est isolé (VLAN de quarantaine) après approbation, puis réintégré"
+    tasks:
+      - {id: R3-01, repo: multimate-core, type: feature, est: 8, title: "ITSM : incidents, problèmes, erreurs connues, changements, SLA", accept: ["Priorité, impact, urgence, escalade, chronologie", "SLA et SLO avec calcul d'error budget", "Post-incident review"]}
+      - {id: R3-02, repo: multimate-core, type: feature, est: 5, title: "Catalogue de services et dépendances métier", accept: ["BusinessService → Application → Serveur → Réseau", "Un service dégradé désigne le composant responsable"]}
+      - {id: R3-03, repo: multimate-agent, type: feature, est: 5, title: "Inventaire logiciel et état de sécurité des endpoints", accept: ["Paquets installés, pare-feu local, chiffrement disque, antivirus/EDR présent", "Rapport EndpointSecurityState"]}
+      - {id: R3-04, repo: multimate-core, type: feature, est: 7, title: "Vulnérabilités : correspondance CVE et priorisation", accept: ["Flux OSV/NVD importé hors ligne", "Score selon exposition et criticité", "Exceptions et acceptations de risque tracées"]}
+      - {id: R3-05, repo: multimate-core, type: feature, est: 5, title: "Suivi des correctifs et rapports de remédiation", accept: ["Patch disponible vs installé", "Rapport par service et par équipe"]}
+      - {id: R3-06, repo: multimate-core, type: feature, est: 8, title: "SIEM de base : normalisation, règles, corrélation", accept: ["Événements normalisés depuis Syslog et agents", "Règles de détection versionnées", "Corrélation multi-sources et score de risque"]}
+      - {id: R3-07, repo: multimate-core, type: feature, est: 5, title: "Isolation contrôlée de comptes et d'endpoints", accept: ["Suspension de compte, révocation de sessions", "VLAN de quarantaine via action approuvée", "Simulation d'impact avant exécution, réintégration"]}
+      - {id: R3-08, repo: multimate-agent, type: feature, est: 4, title: "Intégrité des fichiers et détection d'exécutions inhabituelles", accept: ["FileIntegrityEvent sur chemins déclarés", "Alerte sur binaire inconnu exécuté"]}
+      - {id: R3-09, repo: multimate-plugin-sdk, type: feature, est: 4, title: "Registre de plugins Standard (téléchargement signé)", accept: ["Index signé, vérification avant installation", "Révocation d'un plugin publié"]}
+      - {id: R3-10, repo: multimate-plugins-community, type: feature, est: 6, title: "Premiers plugins communautaires : generic-snmp, ssh-linux, syslog, ticketing webhook", accept: ["Manifestes validés, tests, risque déclaré"]}
+      - {id: R3-11, repo: multimate-console, type: feature, est: 10, title: "Console v0.3 : ITSM, vulnérabilités, SIEM, isolation", accept: ["Vue incident avec chronologie", "Tableau de vulnérabilités priorisées", "Recherche d'événements de sécurité"]}
+      - {id: R3-12, repo: multimate-console, type: feature, est: 8, title: "Visualisation 3D de base", accept: ["Topologie 3D navigable sur 500 nœuds à 30 i/s", "Bascule 2D/3D"]}
+      - {id: R3-13, repo: multimate-docs, type: docs, est: 4, title: "Documentation Standard complète (exploitation, sécurité, plugins)", accept: ["Publiée en site statique"]}
+      - {id: R3-14, repo: multimate-release, type: infra, est: 4, title: "Chaîne de release : signature, SBOM, canaux stable et beta", accept: ["Artefacts signés (cosign)", "SBOM CycloneDX par composant"]}
+
+  - id: v0.4
+    name: "Sécurité & Enterprise Foundation"
+    start: 2027-07-01
+    due: 2027-08-31
+    phase: "Phase 3 Sécurité + C Enterprise Foundation"
+    goal: "Ouvrir l'édition Enterprise : haute disponibilité, multi-tenant, PAM, Zero Trust, SOAR, premiers connecteurs certifiés."
+    exit:
+      - "Perte d'un nœud du Control Plane sans interruption (HA Enterprise)"
+      - "Une session privilégiée juste-à-temps est approuvée, enregistrée et expirée"
+      - "Un playbook SOAR isole un poste sur détection, avec approbation et rollback"
+    tasks:
+      - {id: R4-01, repo: multimate-enterprise, type: feature, edition: enterprise, est: 12, title: "Haute disponibilité du Control Plane", accept: ["Réplication PostgreSQL, bascule automatique", "Test de perte de nœud en CI"]}
+      - {id: R4-02, repo: multimate-enterprise, type: feature, edition: enterprise, est: 8, title: "Multi-tenant", accept: ["Isolation stricte par organisation", "Tests de fuite inter-tenant"]}
+      - {id: R4-03, repo: multimate-security-services, type: security, edition: enterprise, est: 12, title: "PAM : accès juste-à-temps, Secure Access Gateway, enregistrement de session", accept: ["Élévation temporaire approuvée par deux personnes", "Sessions SSH/RDP enregistrées et rejouables", "Rotation des mots de passe des comptes de service"]}
+      - {id: R4-04, repo: multimate-core, type: security, est: 8, title: "Moteur Zero Trust : PDP/PEP et évaluation continue", accept: ["Décision selon identité, état du poste, contexte, criticité", "Réévaluation sur changement de contexte"]}
+      - {id: R4-05, repo: multimate-core, type: feature, est: 8, title: "SOAR de base : playbooks, étapes, approbations, rollback", accept: ["Playbook déclaratif versionné", "Niveau d'autonomie par playbook", "Rollback de chaque étape réversible"]}
+      - {id: R4-06, repo: multimate-core, type: security, est: 5, title: "Coffre de secrets et rotation", accept: ["SecretVault intégré, rotation planifiée", "CredentialBroker pour le collecteur"]}
+      - {id: R4-07, repo: multimate-enterprise, type: feature, edition: enterprise, est: 6, title: "Sauvegarde et reprise de la plateforme (RPO/RTO)", accept: ["Sauvegardes chiffrées hors ligne", "Test de restauration planifié et vérifié"]}
+      - {id: R4-08, repo: multimate-enterprise-connectors, type: feature, edition: enterprise, est: 10, title: "Premiers connecteurs certifiés : Cisco IOS-XE, FortiGate, Proxmox VE", accept: ["Certification interne passée", "Matrice de compatibilité par modèle"]}
+      - {id: R4-09, repo: multimate-collector, type: feature, est: 5, title: "Flux réseau NetFlow/IPFIX/sFlow", accept: ["Agrégation par paire d'actifs", "Flux autorisés vs observés"]}
+      - {id: R4-10, repo: multimate-agent, type: feature, est: 8, title: "Agent macOS", accept: ["Inventaire, métriques, enrôlement mTLS"]}
+      - {id: R4-11, repo: multimate-core, type: feature, edition: enterprise, est: 4, title: "Gestion des licences et des capacités par édition", accept: ["Licence signée hors ligne", "MU-CAP-001 explicite sur capacité absente"]}
+      - {id: R4-12, repo: multimate-console, type: feature, est: 10, title: "Console v0.4 : PAM, playbooks, Zero Trust, HA", accept: ["Modules Enterprise chargés sans forker la console"]}
+      - {id: R4-13, repo: multimate-security-services, type: security, edition: enterprise, est: 4, title: "Audit renforcé : export WORM et ancrage externe", accept: ["Hash de tête exporté vers un stockage immuable", "Preuve vérifiable par un tiers"]}
+
+  - id: v0.5
+    name: "Gouvernance & Opérations Enterprise"
+    start: 2027-09-01
+    due: 2027-10-29
+    phase: "Phase 4 Gouvernance + D Enterprise Operations"
+    goal: "Prouver la conformité, gérer coûts, fournisseurs et données, et simuler l'infrastructure avant d'agir."
+    exit:
+      - "Rapport de conformité CIS v8.1 avec preuve par contrôle"
+      - "Simulation de panne d'un lien principal avec services impactés avant exécution"
+      - "SIEM avancé : chaîne d'attaque simulée détectée et corrélée"
+    tasks:
+      - {id: R5-01, repo: multimate-enterprise, type: feature, edition: enterprise, est: 10, title: "GRC : cadres, contrôles, preuves, exceptions", accept: ["Mappage CIS v8.1 et NIST CSF 2.0", "Preuve attachée à chaque contrôle, pas seulement un pourcentage"]}
+      - {id: R5-02, repo: multimate-core, type: feature, est: 5, title: "Conformité continue Standard (politiques internes)", accept: ["Évaluation planifiée des politiques", "Écarts reliés aux actifs"]}
+      - {id: R5-03, repo: multimate-enterprise, type: feature, edition: enterprise, est: 6, title: "Gouvernance des données et vie privée", accept: ["Classification, conservation, suppression, lignage", "Demandes vie privée tracées"]}
+      - {id: R5-04, repo: multimate-enterprise, type: feature, edition: enterprise, est: 6, title: "Fournisseurs, contrats et SBOM", accept: ["Risque fournisseur, accès prestataires", "SBOM importés et reliés aux vulnérabilités"]}
+      - {id: R5-05, repo: multimate-enterprise, type: feature, edition: enterprise, est: 6, title: "Capacité, coûts et énergie (FinOps)", accept: ["Coût par service et par workload", "Prévision de croissance"]}
+      - {id: R5-06, repo: multimate-enterprise, type: feature, edition: enterprise, est: 12, title: "Digital Twin v1 et graphe d'infrastructure", accept: ["Graphe des équipements, flux, services, politiques", "Synchronisé avec la CMDB"]}
+      - {id: R5-07, repo: multimate-enterprise, type: feature, edition: enterprise, est: 10, title: "Simulation : panne, changement, capacité", accept: ["Simulation d'une modification de pare-feu ou de VLAN avant exécution", "Analyse d'impact sur les services"]}
+      - {id: R5-08, repo: multimate-core, type: feature, est: 4, title: "Simulation de base Standard (impact d'un changement)", accept: ["Services impactés listés avant approbation"]}
+      - {id: R5-09, repo: multimate-security-services, type: security, edition: enterprise, est: 10, title: "SIEM avancé et threat intelligence", accept: ["Indicateurs de compromission importés", "Détection de séquences multi-étapes"]}
+      - {id: R5-10, repo: multimate-security-services, type: security, edition: enterprise, est: 6, title: "HSM/KMS", accept: ["Clés de signature dans un HSM (PKCS#11)", "Preuve d'utilisation des clés"]}
+      - {id: R5-11, repo: multimate-console, type: feature, edition: enterprise, est: 8, title: "Visualisation 3D avancée et rejeu de chronologie", accept: ["Flight recorder rejouable", "5 000 nœuds"]}
+      - {id: R5-12, repo: multimate-enterprise-connectors, type: feature, edition: enterprise, est: 8, title: "Connecteurs : VMware vSphere, Microsoft Entra ID, un EDR", accept: ["Certification interne passée"]}
+
+  - id: v1.0
+    name: "GA"
+    start: 2027-11-01
+    due: 2027-12-17
+    phase: "E Enterprise Intelligence (aperçu) + durcissement et mise en production"
+    goal: "Publier M-Ultimate Eye of God 1.0 Standard et Enterprise, durcis, audités, documentés, avec un copilote borné en aperçu."
+    exit:
+      - "Test d'intrusion externe sans vulnérabilité critique ou élevée ouverte"
+      - "Objectifs de charge atteints : 5 000 équipements, 5 000 événements/s"
+      - "Release 1.0 signée sur les canaux stable et LTS, migration Standard → Enterprise testée"
+    tasks:
+      - {id: R6-01, repo: multimate-enterprise, type: feature, edition: enterprise, est: 10, title: "Copilote administratif en aperçu (outils bornés)", accept: ["Uniquement read_asset, query_metrics, get_topology, simulate_change, prepare_action, request_approval", "Aucun terminal, toute action passe par l'approbation et l'audit", "Modèle exécutable sur site"]}
+      - {id: R6-02, repo: multimate-enterprise, type: feature, edition: enterprise, est: 8, title: "Cause racine et analyse d'impact", accept: ["Explication causale d'un incident avec les données utilisées"]}
+      - {id: R6-03, repo: multimate-core, type: feature, est: 4, title: "Niveaux d'autonomie 0 à 4 configurables", accept: ["Par réseau, équipement, environnement et type d'action", "Niveaux 5 et 6 refusés en 1.0"]}
+      - {id: R6-04, repo: multimate-core, type: security, est: 6, title: "Durcissement et revue de sécurité interne", accept: ["Revue de menace STRIDE par composant", "Fuzzing des parseurs (Syslog, SNMP, manifestes)"]}
+      - {id: R6-05, repo: multimate-release, type: security, est: 5, title: "Test d'intrusion externe et correction", accept: ["Rapport de pentest", "Aucune vulnérabilité critique ou élevée ouverte"]}
+      - {id: R6-06, repo: multimate-deployment, type: test, est: 6, title: "Tests de charge aux objectifs 1.0", accept: ["5 000 équipements, 5 000 événements/s, 200 sessions simultanées"]}
+      - {id: R6-07, repo: multimate-enterprise, type: feature, edition: enterprise, est: 4, title: "Migration Standard vers Enterprise", accept: ["Sans perte de données, avec rollback"]}
+      - {id: R6-08, repo: multimate-release, type: infra, est: 5, title: "Release 1.0 : canaux stable et LTS, mises à jour atomiques", accept: ["Mise à jour A/B avec rollback automatique", "Politique LTS publiée"]}
+      - {id: R6-09, repo: multimate-docs, type: docs, est: 6, title: "Documentation 1.0 Standard et Enterprise", accept: ["Guides, référence API, runbooks, politique de sécurité"]}
+      - {id: R6-10, repo: multimate-console, type: feature, est: 6, title: "Console 1.0 : accessibilité, finitions, copilote", accept: ["Audit d'accessibilité", "Panneau copilote en aperçu"]}
+      - {id: R6-11, repo: multimate-contracts, type: infra, est: 3, title: "Contrats 1.0 figés", accept: ["Tag v1.0.0, politique de compatibilité publiée"]}
+      - {id: R6-12, repo: multimate-docs, type: docs, est: 2, title: "Juridique : licences validées, CLA, conditions Enterprise", accept: ["Revue par un juriste terminée"]}
